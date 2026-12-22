@@ -49,7 +49,11 @@
     .topctl { position: fixed; top: clamp(14px, 2.4vh, 26px); right: var(--pad); z-index: 50; display: flex; gap: 8px; }
     .restart { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--text-muted); font: inherit; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; cursor: pointer; transition: color .2s, border-color .2s, background .2s; }
     .restart:hover, .restart:focus-visible { color: var(--text); border-color: var(--text-muted); }
-    .restart.is-armed { color: #080B0B; background: #C78E78; border-color: #C78E78; }
+    .confirm { width: min(460px, calc(100vw - 48px)); padding: 40px; border: 1px solid var(--line); border-radius: 20px; background: #0E1212; }
+    .confirm h2 { margin: 0 0 12px; font-family: var(--serif); font-weight: 400; font-size: 36px; line-height: 1.1; }
+    .confirm p { margin: 0 0 28px; color: var(--text-muted); font-size: 16px; line-height: 1.5; }
+    .confirm__btns { display: grid; gap: 12px; }
+    .confirm__keep { background: none; border: 1px solid var(--line); color: var(--text); }
 
     /* ---------- Centro ---------- */
     .lobby { padding: var(--pad) clamp(16px, 1.4vw, 28px); min-height: 0; display: flex; }
@@ -725,7 +729,7 @@
     }
 
     /* Ricomincia: chiude la gara in corso (i telefoni cercano da soli la nuova) e riparte dalla lobby.
-       Primo clic arma il pulsante, il secondo entro 4 s conferma. */
+       Con giocatori dentro chiede conferma a tutto schermo; da vuota riparte subito. */
     var soundBtn = $("[data-sound]");
     function paintSound() { soundBtn.textContent = soundOn ? "Audio sì" : "Audio no"; soundBtn.setAttribute("aria-pressed", String(soundOn)); }
     paintSound();
@@ -735,16 +739,27 @@
       if (soundOn) { unlockAudio(); SFX.count(); }
     });
 
-    var restartBtn = $("[data-restart]"), armed = null;
-    restartBtn.addEventListener("click", function () {
-      if (!armed) {
-        restartBtn.classList.add("is-armed"); restartBtn.textContent = "Sicuro? Clicca di nuovo";
-        armed = setTimeout(function () { armed = null; restartBtn.classList.remove("is-armed"); restartBtn.textContent = "Ricomincia da zero"; }, 4000);
-        return;
-      }
-      clearTimeout(armed); restartBtn.disabled = true; restartBtn.textContent = "Ricomincio…";
+    var restartBtn = $("[data-restart]");
+    function restart() {
+      restartBtn.disabled = true; restartBtn.textContent = "Ricomincio…";
       var close = gameId ? NET.host(gameId, "closed", 0) : Promise.resolve();
-      close.catch(function () {}).then(function () { NET.store("host", null); location.reload(); });
+      Promise.race([close.catch(function () {}), wait(2500)]).then(function () { NET.store("host", null); location.reload(); });
+    }
+    restartBtn.addEventListener("click", function () {
+      if (!players.length || phase === "podium") { restart(); return; }
+      if ($("[data-confirm]")) return;
+      var o = document.createElement("div"); o.className = "overlay"; o.setAttribute("data-confirm", "");
+      o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-labelledby", "confirm-title");
+      o.innerHTML = '<div class="confirm"><h2 id="confirm-title">Interrompo la gara?</h2><p>Si chiude per tutti e si riparte dalla scelta del personaggio.</p>' +
+        '<div class="confirm__btns"><button type="button" class="btn btn--primary" data-reset>Interrompi e ricomincia</button>' +
+        '<button type="button" class="btn confirm__keep" data-keep>Continua la gara</button></div></div>';
+      function close() { document.removeEventListener("keydown", esc2); o.remove(); restartBtn.focus(); }
+      function esc2(e) { if (e.key === "Escape") close(); }
+      document.addEventListener("keydown", esc2);
+      document.body.appendChild(o);
+      o.querySelector("[data-keep]").addEventListener("click", close);
+      o.querySelector("[data-reset]").addEventListener("click", function () { this.disabled = true; this.textContent = "Ricomincio…"; restart(); });
+      o.querySelector("[data-reset]").focus();
     });
 
     NET.ready().then(function () { return NET.resumeHost(); })
