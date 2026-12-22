@@ -35,16 +35,17 @@
     .brandmark em { font-style: italic; display: block; }
     .intro__claim { color: var(--text); line-height: 1.9; white-space: nowrap; letter-spacing: .1em; font-size: clamp(10px, .7vw, 13px); }
     .rule { width: 48px; height: 1px; background: var(--text-muted); border: 0; margin: 0; }
-    /* Due modi di giocare, un QR per ciascuno */
-    .modes { margin-top: auto; display: grid; gap: clamp(8px, 1.5vh, 16px); }
-    .qrcard[hidden] { display: none; }
-    .qrcard__title { font-family: var(--serif); font-weight: 400; font-size: clamp(18px, min(1.7vw, 2.9vh), 30px); line-height: 1.1; }
-    .qrcard { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: clamp(8px, 1.3vh, 14px); padding: clamp(10px, 1.7vh, 20px); border: 1px solid var(--line); border-radius: var(--r-card); background: rgba(8,11,11,.7); }
-    .qr { display: block; width: clamp(118px, min(12.5vw, 18.5vh), 230px); aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: var(--text); }
+    .how { list-style: none; margin: 0; padding: 0; display: grid; gap: clamp(10px, 1.8vh, 18px); }
+    .how li { display: grid; grid-template-columns: 32px 1fr; gap: 12px; align-items: start; font-size: clamp(14px, 1vw, 18px); line-height: 1.4; }
+    .how b { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 400; font-size: 15px; background: var(--surface-2); border: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+    .qrcard { margin-top: auto; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: var(--s4); padding: clamp(14px, 2.4vh, 24px); border: 1px solid var(--line); border-radius: var(--r-card); background: rgba(8,11,11,.7); }
+    .qr { width: clamp(130px, min(12.5vw, 21vh), 240px); aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: var(--text); }
     .qr__svg { width: 100%; height: 100%; display: block; }
+    @media (max-height: 900px) { .qrcard p { display: none; } }
+    .qrcard p { justify-self: stretch; text-align: center; color: var(--text-muted); font-size: 11px; line-height: 1.8; white-space: nowrap; letter-spacing: .1em; }
     .intro__foot { display: grid; gap: var(--s2); }
-    @media (max-height: 1000px) { .intro__foot .t-meta, .intro .rule { display: none; } }
     .intro__foot .t-meta { white-space: nowrap; }
+    @media (max-height: 900px) { .intro__foot .t-meta { display: none; } }
     .intro__foot .proto { color: var(--accent); font-size: 12px; }
     .topctl { position: fixed; top: clamp(14px, 2.4vh, 26px); right: var(--pad); z-index: 50; display: flex; gap: 8px; }
     .restart { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--text-muted); font: inherit; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; cursor: pointer; transition: color .2s, border-color .2s, background .2s; }
@@ -55,6 +56,8 @@
     .confirm__btns { display: grid; gap: 12px; }
     .confirm__keep { background: none; border: 1px solid var(--line); color: var(--text); }
 
+    .lobby__sub.t-meta { letter-spacing: 0; text-transform: none; font-size: clamp(14px, 1.05vw, 18px); line-height: 1.4; text-wrap: balance; }
+    .bar .btn { white-space: nowrap; }
     /* ---------- Centro ---------- */
     .lobby { padding: var(--pad) clamp(16px, 1.4vw, 28px); min-height: 0; display: flex; }
     .panel {
@@ -191,8 +194,9 @@
     .podium__steps { border-bottom: 1px solid var(--line); }
 
     @media (max-width: 1500px) { .board__motto { display: none; } }
-    @media (max-height: 800px) { .race { gap: var(--s2); } .intro { gap: 12px; } }
-    @media (max-height: 760px) { .intro .rule { display: none; } .intro__claim { line-height: 1.7; } }
+    @media (max-height: 800px) { .race { gap: var(--s2); } .intro { gap: 12px; } .how { gap: 8px; } }
+    @media (max-height: 760px) { .intro .rule { display: none; } .intro__claim { line-height: 1.7; } .how li { font-size: 13px; } }
+    @media (max-height: 670px) { .how { display: none; } }
     @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } .char.is-new img, .pawn.is-in, .overlay__n { animation: none; } }
   </style>
 </head>
@@ -208,16 +212,15 @@
       <h1 id="game-title" class="brandmark">Zoom<em>Race</em></h1>
       <p class="t-meta intro__claim" data-fit>Quanto ci metti a riconoscere i grandi brand?</p>
       <hr class="rule">
-      <div class="modes">
-        <section class="qrcard" data-team aria-labelledby="mode-team">
-          <h2 id="mode-team" class="qrcard__title">Gioca in team</h2>
-          <div class="qr" data-qr></div>
-          <button type="button" class="restart" data-copy>Copia link</button>
-        </section>
-        <section class="qrcard" aria-labelledby="mode-solo">
-          <h2 id="mode-solo" class="qrcard__title">Gioca da solo</h2>
-          <a class="qr" href="./?solo" target="_blank" rel="noopener" data-qr-solo aria-label="Gioca da solo"></a>
-        </section>
+      <ol class="how">
+        <li><b>1</b><span>Inquadra il QR con il telefono e scegli il personaggio.</span></li>
+        <li><b>2</b><span>Da solo? Avvia subito. In team? Aspetta gli altri, poi avvia.</span></li>
+        <li><b>3</b><span>Dieci dettagli da riconoscere: prima rispondi, più corri.</span></li>
+      </ol>
+      <div class="qrcard">
+        <div class="qr" data-qr></div>
+        <p class="t-meta" data-fit>Parti quando vuoi:<br>da solo o con chi si unisce.</p>
+        <button type="button" class="restart" data-copy>Copia link</button>
       </div>
       <div class="intro__foot">
         <p class="t-meta muted" data-fit>Dettagli. Istinto. Velocità.</p>
@@ -234,7 +237,7 @@
       <div class="panel" data-panel data-phase="lobby">
         <div class="panel__top t-meta"><span data-lobby-eyebrow>Sei dei nostri?</span><span><span data-count>0</span> / 16 giocatori</span></div>
         <h2 id="lobby-title" data-lobby-title>Scegli il tuo personaggio</h2>
-        <p class="t-meta lobby__sub" data-lobby-sub>Inquadra il QR ed entra in gara</p>
+        <p class="t-meta lobby__sub" data-lobby-sub>Da solo avvia subito, in team aspetta gli altri: quando avvii, si parte.</p>
         <ul class="chars" data-chars role="list" style="list-style:none;padding:0"></ul>
         <div class="view" data-view="countdown" hidden>
           <div class="look"><svg class="look__phone" aria-hidden="true"><use href="#i-phone"/></svg><span class="cd" data-cd>5</span></div>
@@ -253,7 +256,7 @@
         <div class="view" data-view="standings" hidden><ol class="standings" data-standings></ol></div>
         <div class="bar is-waiting" data-bar>
           <span class="bar__status" aria-live="polite"><span class="spinner" data-spinner aria-hidden="true"></span><span data-status>Apro la gara…</span></span>
-          <button type="button" class="btn btn--primary" data-go>Dai il via <svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
+          <button type="button" class="btn btn--primary" data-go>Avvia il gioco <svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
         </div>
       </div>
     </section>
@@ -352,15 +355,13 @@
     var joinUrl = new URL("./", location.href);
     joinUrl.searchParams.set("g", NET.hostRoom());
     if (NET.mode === "local") joinUrl.searchParams.set("prova", "");
-    function drawQr(el, url, label) {
+    (function drawQr() {
       var q = qrcode(0, "M"), d = "", n, x, y;
-      q.addData(url); q.make(); n = q.getModuleCount();
+      q.addData(joinUrl.href); q.make(); n = q.getModuleCount();
       for (y = 0; y < n; y++) for (x = 0; x < n; x++) if (q.isDark(y, x)) d += "M" + (x + 3) + " " + (y + 3) + "h1v1h-1z";
-      el.innerHTML = '<svg viewBox="0 0 ' + (n + 6) + " " + (n + 6) + '" class="qr__svg" role="img" aria-label="' + label + '" shape-rendering="crispEdges">' +
+      $("[data-qr]").innerHTML = '<svg viewBox="0 0 ' + (n + 6) + " " + (n + 6) + '" class="qr__svg" role="img" aria-label="QR code per entrare in gara" shape-rendering="crispEdges">' +
         '<path fill="#f3efe7" d="M0 0h' + (n + 6) + "v" + (n + 6) + 'H0z"/><path fill="#080b0b" d="' + d + '"/></svg>';
-    }
-    drawQr($("[data-qr]"), joinUrl.href, "QR code per giocare in team");
-    drawQr($("[data-qr-solo]"), new URL("./?solo", location.href).href, "QR code per giocare da solo");
+    })();
     var copyBtn = $("[data-copy]"), copyT = null;
     copyBtn.addEventListener("click", function () {
       function done(t) { copyBtn.textContent = t; clearTimeout(copyT); copyT = setTimeout(function () { copyBtn.textContent = "Copia link"; }, 2500); }
@@ -434,15 +435,15 @@
     /* ---------- Lobby ---------- */
     function lobby() {
       setPhase("lobby"); showView("chars");
-      head("Sei dei nostri?", "Scegli il tuo personaggio", "Inquadra il QR ed entra in gara");
+      head("Sei dei nostri?", "Scegli il tuo personaggio", "Da solo avvia subito, in team aspetta gli altri: quando avvii, si parte.");
       go.hidden = false;
       updateLobby();
     }
     function updateLobby() {
       var ready = players.length >= 1;
       bar.classList.toggle("is-waiting", !ready);
-      status(players.length === MAX ? "Tutti dentro. Dai il via." :
-             ready ? players.length + (players.length === 1 ? " giocatore" : " giocatori") + " · in attesa di altri…" : "In attesa di giocatori…", players.length < MAX);
+      status(players.length === MAX ? "Tutti dentro: avvia il gioco." :
+             ready ? players.length + (players.length === 1 ? " giocatore · avvia o aspetta" : " giocatori · avvia o aspetta") : "In attesa di giocatori…", players.length < MAX);
     }
 
     /* ---------- Pedine sulla strada ---------- */
@@ -771,7 +772,7 @@
         console.error(e);
         head("Zoom Race", "Gara non disponibile", "Riprova tra qualche minuto");
         status('Intanto puoi <a href="./?solo" style="color:inherit;text-underline-offset:3px">giocare da solo</a>.', false);
-        go.hidden = true; $("[data-team]").hidden = true;
+        go.hidden = true; $(".qrcard").style.visibility = "hidden";
       });
     renderBoard();
   })();

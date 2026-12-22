@@ -294,7 +294,7 @@
       var st = game.state;
       if (st === "lobby") {
         msg({ avatar: p.avatar, eyebrow: "Sei dentro", title: "Ciao " + p.nickname + ".",
-              text: "Guarda lo schermo grande: la gara parte quando la regia dà il via." });
+              text: "Guarda lo schermo grande: la gara parte quando qualcuno clicca «Avvia il gioco»." });
       } else if (st === "countdown" || st === "round") {
         startPlay();
       } else if (st === "reveal" && SOLO) {
@@ -367,7 +367,7 @@
         if (SOLO) { soloRound(1); return; }
         NET.store("player", me);
         msg({ avatar: av, eyebrow: "Sei dentro", title: "Ciao " + name + ".",
-              text: "Guarda lo schermo grande: la gara parte quando la regia dà il via." });
+              text: "Guarda lo schermo grande: la gara parte quando qualcuno clicca «Avvia il gioco»." });
       }).catch(function (err) {
         joining = false;
         var c = NET.codeOf(err);
