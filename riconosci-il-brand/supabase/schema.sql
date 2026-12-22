@@ -24,8 +24,11 @@ create table if not exists zr_games (
   round      int    not null default 0 check (round between 0 and 50),
   phase_ms   bigint not null default zr_ms(),     -- inizio della fase corrente
   ends_ms    bigint,                              -- fine del round (solo in fase 'round')
-  round_ms   int    not null default 12000        -- durata del round
+  round_ms   int    not null default 12000,       -- durata del round
+  room       text                                 -- stanza della regia: il codice nel QR
 );
+alter table zr_games add column if not exists room text;          -- anche su database già creati
+create index if not exists zr_games_room on zr_games(room);
 
 create table if not exists zr_hosts (             -- token della regia: mai leggibile dal browser
   game_id uuid primary key references zr_games(id) on delete cascade,
@@ -92,14 +95,15 @@ exception when duplicate_object then null; end $$;
 create or replace function zr_now() returns bigint
 language sql volatile security definer set search_path = public as $$ select zr_ms() $$;
 
--- Nuova partita (regia): chiude le precedenti, restituisce il token della regia
-create or replace function zr_create_game() returns json
+-- Nuova partita (regia): chiude solo quelle della stessa stanza, restituisce il token della regia
+drop function if exists zr_create_game();
+create or replace function zr_create_game(p_room text default null) returns json
 language plpgsql security definer set search_path = public as $$
 declare g zr_games; t uuid;
 begin
-  update zr_games set state = 'closed', phase_ms = zr_ms() where state <> 'closed';
+  update zr_games set state = 'closed', phase_ms = zr_ms() where state <> 'closed' and room is not distinct from p_room;
   delete from zr_games where created_ms < zr_ms() - 7::bigint * 24 * 3600 * 1000;   -- pulizia dopo 7 giorni
-  insert into zr_games default values returning * into g;
+  insert into zr_games(room) values (p_room) returning * into g;
   insert into zr_hosts(game_id) values (g.id) returning token into t;
   return json_build_object('game_id', g.id, 'host_token', t);
 end $$;
@@ -192,7 +196,10 @@ begin
   return row_to_json(g);
 end $$;
 
-revoke all on function zr_now(), zr_create_game(), zr_join(uuid, text, int),
+revoke all on function zr_now(), zr_create_game(text), zr_join(uuid, text, int),
   zr_answer(uuid, uuid, int, int), zr_host(uuid, uuid, text, int, int) from public;
-grant execute on function zr_now(), zr_create_game(), zr_join(uuid, text, int),
+grant execute on function zr_now(), zr_create_game(text), zr_join(uuid, text, int),
   zr_answer(uuid, uuid, int, int), zr_host(uuid, uuid, text, int, int) to anon, authenticated;
+
+-- Fa rileggere subito le funzioni all'API
+notify pgrst, 'reload schema';

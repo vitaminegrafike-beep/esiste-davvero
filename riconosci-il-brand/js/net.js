@@ -6,6 +6,11 @@
  *  - "local" (modalità prova): la scheda della regia fa da server e parla con le schede
  *    dei telefoni aperte nello stesso browser (BroadcastChannel). Stesse regole del database.
  *
+ *  - "local" con ?solo: partita da soli sul telefono, senza database (vedi index.html).
+ *
+ * Ogni regia ha una stanza: un codice salvato nel suo browser e scritto nel QR (?g=CODICE).
+ * I telefoni entrano solo nella gara di quella stanza, quindi più gruppi possono giocare insieme.
+ *
  * Fasi della partita: lobby → countdown → round → reveal → … → final → podium (→ closed).
  * Tutti gli orari sono in millisecondi del server; ZRNet.now() è l'ora del server vista dal client.
  */
@@ -14,7 +19,9 @@
 
   var CFG = window.ZR_CONFIG || {};
   var params = new URLSearchParams(location.search);
-  var MODE = CFG.supabaseUrl && CFG.supabaseKey && !params.has("prova") ? "supabase" : "local";
+  var SOLO = params.has("solo");
+  var ROOM = /^[A-Z0-9]{8}$/.test(params.get("g") || "") ? params.get("g") : null;
+  var MODE = CFG.supabaseUrl && CFG.supabaseKey && !params.has("prova") && !SOLO ? "supabase" : "local";
   var ROUND_MS = window.ZR_ROUND_MS || 9000;
   var MAX_PLAYERS = 16;
   var KNOWN = ["taken", "full", "not_open", "name", "avatar", "auth", "closed", "state", "correct", "choice", "offline"];
@@ -60,9 +67,22 @@
   }
 
   var api = {
-    mode: MODE, rank: rank, codeOf: codeOf, score: score, store: store,
+    mode: MODE, solo: SOLO, room: ROOM, rank: rank, codeOf: codeOf, score: score, store: store,
     offset: 0,
     now: function () { return Date.now() + api.offset; }
+  };
+
+  /* Regia: la stanza resta la stessa anche dopo una ricarica o una nuova partita */
+  api.hostRoom = function () {
+    if (ROOM) return ROOM;
+    ROOM = store("room");
+    if (!ROOM) {
+      var abc = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", b = crypto.getRandomValues(new Uint8Array(8));
+      ROOM = Array.prototype.map.call(b, function (x) { return abc[x % abc.length]; }).join("");
+      store("room", ROOM);
+    }
+    api.room = ROOM;
+    return ROOM;
   };
 
   /* ===================================================================
@@ -108,7 +128,7 @@
 
     /* --- regia --- */
     api.createGame = function () {
-      return rpc("zr_create_game", {}).then(function (d) {
+      return rpc("zr_create_game", { p_room: api.hostRoom() }).then(function (d) {
         hostToken = d.host_token;
         store("host", { gameId: d.game_id, token: d.host_token });
         return d.game_id;
@@ -129,7 +149,7 @@
 
     /* --- telefoni --- */
     api.openGame = function () {
-      return sb.from("zr_games").select("*").neq("state", "closed").order("created_ms", { ascending: false }).limit(1)
+      return sb.from("zr_games").select("*").eq("room", api.room).neq("state", "closed").order("created_ms", { ascending: false }).limit(1)
         .then(function (r) { if (r.error) throw fail("offline"); return normGame(r.data[0]); });
     };
     api.getGame = function (id) {
@@ -199,7 +219,7 @@
   /* ===================================================================
      Modalità prova: la regia fa da server per le schede dello stesso browser
      =================================================================== */
-  var bc = "BroadcastChannel" in window ? new BroadcastChannel("zoom-race-prova") : null;
+  var bc = "BroadcastChannel" in window && !SOLO ? new BroadcastChannel("zoom-race-prova") : null;
   var server = null, localWatchers = [];
 
   function uid() { return Math.random().toString(36).slice(2) + Date.now().toString(36); }

@@ -61,6 +61,18 @@
     .timebar span { display: block; height: 100%; width: 100%; background: var(--text); transform-origin: left center; transform: scaleX(var(--left, 1)); }
     .dt[data-locked] .timebar span { opacity: 0; }
 
+    /* Da soli: la risposta si scopre sul telefono */
+    .dt[data-locked][data-solo-reveal] .media img { opacity: 1; transition: filter 900ms var(--ease), transform 900ms var(--ease); }
+    .dt[data-solo-reveal="wrong"] .locked .t-meta { color: var(--wrong); }
+    .dt[data-solo-reveal] .round__body { display: none; }
+    a.btn { text-decoration: none; }
+    .locked .btn { margin-top: var(--s2); }
+    [data-screen="splash"] [hidden] { display: none; }
+    .btn--ghost { background: none; border: 1px solid var(--border-strong); color: var(--text); margin-top: var(--s2); }
+    .splash__hint { color: var(--text-muted); font-size: 13px; line-height: 1.45; text-align: center; margin: var(--s3) auto 0; max-width: 36ch; }
+    @media (min-width: 900px) { .splash__hint { display: none; } }
+    @media (max-width: 899px) { [data-friends] { display: none; } }
+
     /* Conto alla rovescia prima di ogni round */
     .countdown { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; text-align: center; background: rgba(8, 11, 11, 0.35); }
     .countdown__n { font-family: var(--serif); font-size: 96px; line-height: 1; }
@@ -111,11 +123,14 @@
         <p class="t-meta accent splash__eyebrow">Un piccolo gioco per grandi osservatori</p>
         <h1 class="t-display">Zoom<br><em>Race</em></h1>
         <p class="t-lead">Quanto ci metti a riconoscere i grandi brand?</p>
-        <p class="t-body muted">10 dettagli, 3 risposte, 9 secondi ciascuno. La foto si mette a fuoco piano piano: più rispondi presto, più la tua pedina corre sullo schermo grande.</p>
+        <p class="t-body muted">10 dettagli, 3 risposte, 12 secondi ciascuno. La foto si mette a fuoco piano piano: più rispondi presto, più punti fai.</p>
       </div>
     </div>
     <div class="actions">
-      <button type="button" class="btn btn--primary" data-enter>Entra in gara <svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
+      <button type="button" class="btn btn--primary" data-enter hidden>Entra in gara <svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
+      <a class="btn btn--primary" href="?solo" data-solo>Gioca da solo <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      <a class="btn btn--ghost" href="zoom-race.html" data-friends>Sfida gli amici</a>
+      <p class="splash__hint" data-friends-hint>Per la gara con gli amici apri questa pagina da un computer: lo schermo grande mostra la corsa, ognuno gioca dal suo telefono.</p>
       <p class="t-meta muted splash__footer">Dettagli. Istinto. Velocità.</p>
     </div>
   </section>
@@ -123,11 +138,11 @@
   <!-- Ingresso: nome e personaggio -->
   <section class="dt" data-screen="join" hidden>
     <form class="join" data-join-form novalidate>
-      <p class="t-meta accent">Entra in gara</p>
+      <p class="t-meta accent" data-join-eyebrow>Entra in gara</p>
       <h2 class="t-h1">Scegli il tuo personaggio</h2>
       <div class="field">
         <label class="field__label" for="nick">Il tuo nome</label>
-        <input class="field__input" id="nick" name="nick" maxlength="16" autocomplete="nickname" autocapitalize="words" placeholder="Come ti chiamano in call" enterkeyhint="done">
+        <input class="field__input" id="nick" name="nick" maxlength="16" autocomplete="nickname" autocapitalize="words" placeholder="Come ti chiami" enterkeyhint="done">
       </div>
       <ul class="pick" data-pick role="list"></ul>
       <p class="join__error" data-join-error aria-live="polite"></p>
@@ -175,15 +190,16 @@
       </div>
       <div class="locked" data-locked-box hidden>
         <p class="t-meta accent" data-locked-eyebrow>Risposta registrata</p>
-        <p class="t-h1">Guarda lo schermo 👀</p>
+        <p class="t-h1" data-locked-title>Guarda lo schermo 👀</p>
+        <button type="button" class="btn btn--primary" data-next hidden></button>
       </div>
       <p class="locked__note" data-note aria-live="polite"></p>
     </div>
   </main>
 
-  <script src="js/rounds.js?v=20261109"></script>
-  <script src="js/config.js?v=20261109"></script>
-  <script src="js/net.js?v=20261109"></script>
+  <script src="js/rounds.js?v=20261222"></script>
+  <script src="js/config.js?v=20261222"></script>
+  <script src="js/net.js?v=20261222"></script>
   <script>
   (function () {
     "use strict";
@@ -202,6 +218,7 @@
     var game = null, players = [], unwatch = null, searching = 0;
     var picked = -1, joining = false;
     var shownRound = 0, lockedRound = 0, sending = false, lastCd = 0, raf = 0;
+    var SOLO = NET.solo, CD = SOLO ? 3 : 5;
     var ready = NET.ready();
 
     /* Precarica le immagini dei round */
@@ -235,10 +252,10 @@
       }).catch(function () { waitForGame(true); });
     }
     function waitForGame(offline) {
-      msg({ eyebrow: "Zoom Race", title: "Nessuna gara aperta",
+      msg({ eyebrow: "Zoom Race", title: "Nessuna gara aperta", button: "Gioca da solo", onButton: function () { location.search = "?solo"; },
             text: offline && NET.mode === "local"
               ? "Modalità prova: apri la regia (zoom-race.html) in un'altra scheda di questo browser."
-              : "Aspetta che la regia apra la partita. Riprovo da solo.",
+              : "Aspetta che la partita si apra sullo schermo grande: riprovo in automatico. Oppure gioca da solo.",
             spinner: true });
       searching = setTimeout(enter, 3000);
     }
@@ -259,7 +276,7 @@
       var p = mine();
       if (game.state === "closed") {
         if (me && me.gameId === game.id) { NET.store("player", null); me = null; }
-        msg({ eyebrow: "Zoom Race", title: "Si ricomincia", text: "La regia ha chiuso questa gara. Cerco la nuova…", spinner: true });
+        msg({ eyebrow: "Zoom Race", title: "Si ricomincia", text: "Questa gara è stata chiusa. Cerco la nuova…", spinner: true });
         clearTimeout(searching); searching = setTimeout(enter, 2500);
         return;
       }
@@ -273,18 +290,22 @@
         clearTimeout(searching); searching = setTimeout(enter, 5000);
         return;
       }
-      $("[data-me]").textContent = p.nickname;
+      $("[data-me]").textContent = SOLO ? p.total_score + " pt" : p.nickname;
       var st = game.state;
       if (st === "lobby") {
         msg({ avatar: p.avatar, eyebrow: "Sei dentro", title: "Ciao " + p.nickname + ".",
               text: "Guarda lo schermo grande: la gara parte quando la regia dà il via." });
       } else if (st === "countdown" || st === "round") {
         startPlay();
+      } else if (st === "reveal" && SOLO) {
+        soloReveal(p);
       } else if (st === "reveal") {
         msg({ avatar: p.avatar, eyebrow: "Round " + game.round + " di " + TOTAL, title: "Guarda lo schermo 👀",
               text: "Risposta e corsa sono sullo schermo grande." });
       } else if (st === "final") {
         msg({ avatar: p.avatar, eyebrow: "Corsa finale", title: "Guarda lo schermo 👀", text: "Si va al traguardo." });
+      } else if (st === "podium" && SOLO) {
+        soloEnd(p);
       } else if (st === "podium") {
         var pos = NET.rank(players).indexOf(p) + 1;
         msg({ avatar: p.avatar, eyebrow: "Hai chiuso", big: pos + "°", title: p.total_score + " pt",
@@ -319,7 +340,7 @@
       if (first) window.scrollTo(0, 0);
     }
     function updateJoinBtn() {
-      joinBtn.setAttribute("aria-disabled", nick.value.trim() && picked >= 0 && !joining ? "false" : "true");
+      joinBtn.setAttribute("aria-disabled", (SOLO || nick.value.trim()) && picked >= 0 && !joining ? "false" : "true");
     }
     nick.addEventListener("input", function () { joinErr.textContent = ""; updateJoinBtn(); });
     $("[data-pick]").addEventListener("click", function (e) {
@@ -333,6 +354,7 @@
     function doJoin(e) {
       if (e) e.preventDefault();
       var name = nick.value.trim();
+      if (!name && SOLO) name = "Tu";
       if (!name) { joinErr.textContent = "Scrivi il tuo nome."; nick.focus(); return; }
       if (picked < 0) { joinErr.textContent = "Scegli un personaggio."; return; }
       if (joining || !game) return;
@@ -340,9 +362,10 @@
       try { localStorage.setItem("zr-nick", name); } catch (err) {}
       var gid = game.id, av = picked;
       NET.join(gid, name, av).then(function (r) {
-        me = { gameId: gid, playerId: r.playerId, secret: r.secret };
-        NET.store("player", me);
+        me = { gameId: gid, playerId: r.playerId, secret: r.secret, room: NET.room };
         joining = false;
+        if (SOLO) { soloRound(1); return; }
+        NET.store("player", me);
         msg({ avatar: av, eyebrow: "Sei dentro", title: "Ciao " + name + ".",
               text: "Guarda lo schermo grande: la gara parte quando la regia dà il via." });
       }).catch(function (err) {
@@ -392,6 +415,8 @@
       opts.forEach(function (o, k) { o.querySelector("[data-label]").textContent = r.options[k]; o.setAttribute("aria-disabled", "true"); });
       $("[data-note]").textContent = "";
       $("[data-timebar]").style.setProperty("--left", 1);
+      play.removeAttribute("data-solo-reveal"); $("[data-next]").hidden = true;
+      if (SOLO) $("[data-locked-title]").textContent = "Vediamo…";
       setLocked(null);
     }
 
@@ -414,7 +439,7 @@
       var el = NET.now() - game.phase_ms;
       play.setAttribute("data-phase", game.state);
       if (game.state === "countdown") {
-        var n = Math.max(1, Math.min(5, 5 - Math.floor(el / 1000)));
+        var n = Math.max(1, Math.min(CD, CD - Math.floor(el / 1000)));
         cd.hidden = false;
         if (n !== lastCd) { lastCd = n; cd.innerHTML = '<span class="countdown__n' + (reduce ? "" : " is-pop") + '">' + n + "</span>"; }
       } else {
@@ -454,11 +479,60 @@
       });
     });
 
+    /* ---------- Da soli: il telefono fa anche da regia ---------- */
+    function host(state, n, correct) { return NET.host(game.id, state, n, correct); }
+    function soloStart() {
+      $("[data-join-eyebrow]").textContent = "Gioca da solo";
+      joinBtn.firstChild.textContent = "Inizia ";
+      ready.then(function () { return NET.createGame(); }).then(follow);
+    }
+    function soloRound(n) {
+      host("countdown", n).then(function () {
+        setTimeout(function () {
+          host("round", n).then(function () {
+            (function check() {
+              var p = mine();
+              if ((p && p.answered_round >= n) || NET.now() >= game.ends_ms + 300) { host("reveal", n, ROUNDS[n - 1].correct); return; }
+              setTimeout(check, 120);
+            })();
+          });
+        }, CD * 1000);
+      });
+    }
+    function soloReveal(p) {
+      if (play.hasAttribute("data-solo-reveal")) return;      // già mostrata: lo stato arriva più volte
+      var n = game.round, r = ROUNDS[n - 1], ok = p.last_score > 0, missed = p.answered_round < n;
+      cancelAnimationFrame(raf);
+      show("play");
+      setLocked(ok ? "Giusto · +" + p.last_score + " punti" : missed ? "Tempo scaduto" : "Sbagliato");
+      play.setAttribute("data-solo-reveal", ok ? "right" : "wrong");
+      $("[data-locked-title]").textContent = r.options[r.correct];
+      media.style.setProperty("--blur", "0px"); media.style.setProperty("--zoom", 1);
+      img.alt = r.alt || "";
+      var b = $("[data-next]");
+      b.hidden = false; b.textContent = n < TOTAL ? "Prossimo dettaglio" : "Vedi il risultato";
+      b.onclick = function () { b.onclick = null; if (n < TOTAL) soloRound(n + 1); else host("podium", TOTAL); };
+      b.focus({ preventScroll: true });
+    }
+    function soloEnd(p) {
+      var best = NET.store("best") || 0, record = p.total_score > best;
+      if (!soloEnd.done) { soloEnd.done = true; soloEnd.record = record; soloEnd.best = Math.max(best, p.total_score); NET.store("best", soloEnd.best); }
+      msg({ avatar: p.avatar, eyebrow: soloEnd.record ? "Nuovo record" : "Il tuo risultato", big: p.total_score + " pt",
+            title: p.correct_count + " brand su " + TOTAL,
+            text: soloEnd.record ? "È il tuo punteggio migliore su questo telefono." : "Il tuo record è " + soloEnd.best + " punti.",
+            button: "Gioca ancora", onButton: function () { location.reload(); } });
+    }
+
     /* ---------- Avvio ---------- */
+    if (SOLO) { soloStart(); return; }
+    if (NET.room || NET.mode === "local") {                   // arrivo dal QR: si entra in quella gara
+      $("[data-enter]").hidden = false;
+      ["[data-solo]", "[data-friends]", "[data-friends-hint]"].forEach(function (q) { $(q).hidden = true; });
+    } else return;                                            // link senza gara: da soli o apri lo schermo grande
     $("[data-enter]").addEventListener("click", enter);
     ready.then(function () {
       var saved = NET.store("player");
-      if (!saved) return;
+      if (!saved || saved.room !== NET.room) return;
       return NET.getGame(saved.gameId).then(function (g) {
         if (!g || g.state === "closed") { NET.store("player", null); return; }
         me = saved; follow(g.id);                       // rientro dopo una ricarica
